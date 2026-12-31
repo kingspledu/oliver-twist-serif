@@ -31,6 +31,16 @@
         <span><strong class="num-serif">12</strong> 런던의 얼굴</span>
         <span><strong class="num-serif">12</strong> 열두 개의 방</span>
       </div>
+      <div class="guide-picker" role="radiogroup" aria-label="동행 안내자 선택">
+        <button type="button" class="guide-card active" data-guide="seoyeon" aria-pressed="true">
+          <strong>서연 · 나직한 스토리텔러</strong>
+          <span>차분한 여성 목소리로 1838년 런던의 여운을 전한다</span>
+        </button>
+        <button type="button" class="guide-card" data-guide="minjun" aria-pressed="false">
+          <strong>민준 · 수다쟁이 문학 유튜버</strong>
+          <span>자기소개와 비하인드 썰, 유쾌한 농담으로 함께 걷는다</span>
+        </button>
+      </div>
       <div class="intro-actions">
         <button id="enter3d" class="btn-primary" disabled>전시장의 등불을 켜는 중…</button>
         <button id="enterBook" class="btn-secondary">도록으로 읽기</button>
@@ -73,6 +83,7 @@
     </div>
     <p id="tourText"></p>
     <div class="tour-controls">
+      <button id="tourGuideToggle" class="hud-btn">안내자: 서연</button>
       <button id="tourStop" class="hud-btn">걸음 멈추기</button>
       <button id="tourNext" class="hud-btn accent">다음 방으로</button>
     </div>

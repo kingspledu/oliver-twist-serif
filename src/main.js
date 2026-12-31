@@ -8,7 +8,7 @@ import {
 } from './data/exhibitionData.js';
 import { buildExhibition } from './scene/buildExhibition.js';
 import { GallerySoundEngine, textToSequence } from './audio/soundEngine.js';
-import { SlowTourController } from './tour/tourController.js';
+import { SlowTourController, YT_TOUR_SUMMARIES } from './tour/tourController.js';
 
 const ROMAN_STEPS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 
@@ -445,22 +445,55 @@ async function initApp() {
     bSoundBtn.classList.toggle('active', on);
   });
 
-  // Guided Tour (Slow Museum Walk + Gemini TTS Storyteller)
+  // Guided Tour (Slow Museum Walk + 2 Selectable Guides: Seoyeon / Minjun)
+  let selectedGuide = 'seoyeon';
+  const tourGuideToggleBtn = document.getElementById('tourGuideToggle');
+
+  function syncGuideUI() {
+    document.querySelectorAll('.guide-card').forEach((card) => {
+      const active = card.dataset.guide === selectedGuide;
+      card.classList.toggle('active', active);
+      card.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    if (tourGuideToggleBtn) {
+      tourGuideToggleBtn.textContent = selectedGuide === 'minjun' ? '안내자: 민준 (유튜버)' : '안내자: 서연 (스토리텔러)';
+    }
+  }
+
+  document.querySelectorAll('.guide-card').forEach((card) => {
+    card.addEventListener('click', () => {
+      selectedGuide = card.dataset.guide;
+      syncGuideUI();
+      tour.setGuide(selectedGuide, camera.position, currentRoom.id);
+    });
+  });
+
   const tour = new SlowTourController(
     ROOMS,
-    (stepIdx, total, room) => {
+    (stepIdx, total, room, guide) => {
       document.getElementById('tourStep').textContent = `${ROMAN_STEPS[stepIdx]} / XII`;
       document.getElementById('tourTitle').textContent = room.name;
-      document.getElementById('tourText').textContent = room.tourText;
+      document.getElementById('tourText').textContent =
+        guide === 'minjun' ? (YT_TOUR_SUMMARIES[room.id] || room.tourText) : room.tourText;
     },
     () => stopTour()
   );
+
+  if (tourGuideToggleBtn) {
+    tourGuideToggleBtn.addEventListener('click', () => {
+      selectedGuide = selectedGuide === 'seoyeon' ? 'minjun' : 'seoyeon';
+      syncGuideUI();
+      tour.setGuide(selectedGuide, camera.position, currentRoom.id);
+    });
+  }
+  syncGuideUI();
 
   function startTour() {
     isTourActive = true;
     if (isSkyLocked) toggleSkyMode(false);
     glideActive = false;
     velocity.set(0, 0, 0);
+    tour.guide = selectedGuide;
     bTourBtn.classList.add('active');
     tourbarEl.classList.remove('hidden');
     tour.start(camera.position, currentRoom.id);

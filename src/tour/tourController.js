@@ -93,6 +93,21 @@ function shortestAngleDelta(from, to) {
   return d;
 }
 
+export const YT_TOUR_SUMMARIES = {
+  lobby: '안녕하세요 여러분! 문학 유튜버 민준입니다~ 디킨스가 다른 소설이랑 동시 연재하며 쓴 16만 단어 대작, 같이 털러 가보시죠!',
+  hall: '천장에 종이 160장! 제일 긴 39장은 5,374단어라 머리 위까지 내려오고, 노란 종이들은 올리버 인생 대형 사고 날들입니다.',
+  chairs: '“조금만 더 주세요”는 사실 제비뽑기 진 막내 포지션이었죠! 근데 그 한마디에 이사회가 교수형 운운하며 난리가 났답니다.',
+  crowd: '가까이 가면 고개 돌리는 12명! 등장 1등 올리버(879회), 2등 빌 사익스(446회), 그리고 “내 머리를 먹겠다”던 괴짜 그림위그 씨까지!',
+  works: '출생의 비밀, 유산 노리는 이복형, 강물에 던진 금 로켓… 디킨스 선생님, 지금 한국 드라마 쓰셨으면 시청률 40% 각입니다!',
+  songs: '구빈원 햇살부터 브라운로 서재까지! 저 같으면 서재에 눌러앉았을 텐데 올리버가 착해서 심부름 나갔다가 또 납치당하죠.',
+  stacks: '공짜 굿즈 코너! 19세기 런던 낱장 시집 느낌의 시 6편, 아무리 챙겨 가도 줄지 않는 무한 리필 시집입니다!',
+  ocean: '원문에서 111번밖에 안 나오지만 존재감 원톱인 낸시. 자정의 런던 브리지 앞에선 저도 괜히 수다를 줄이게 되네요.',
+  tunnel: '아홉 살 올리버가 맨발로 걸어온 70마일 = 서울에서 천안 거리! 도착하자마자 만난 첫 친구가 소매치기 에이스 도저였죠.',
+  lamps: '장의사 탈출도 새벽, 페이긴 보석 상자도 자정! 야간 손전등 모드로 걸을 때 등불이 스르르 밝아지는 하이라이트 방입니다.',
+  journal: '벽에서 바닥까지 글자 수대로 뽑아 놓은 에세이 3편! 잠깐 멈춰서 한 편쯤 천천히 읽어 보시는 거 강추합니다.',
+  next: '마지막 제54장! 노란 점에 요즘 가장 원하는 한 문장 남기고, 정면 벽을 눌러 나만의 단어가 음악이 되는 것도 꼭 들어 보세요!',
+};
+
 export class SlowTourController {
   constructor(rooms, onStepUI, onFinishAll) {
     this.rooms = rooms;
@@ -101,6 +116,7 @@ export class SlowTourController {
     this.onFinishAll = onFinishAll;
 
     this.active = false;
+    this.guide = 'seoyeon'; // 'seoyeon' | 'minjun'
     this.stepIdx = 0;
     this.waypoints = [];
     this.currentWpIdx = 0;
@@ -177,11 +193,28 @@ export class SlowTourController {
     this.targetLookYaw = Math.atan2(-dx, -dz);
 
     if (this.onStepUI) {
-      this.onStepUI(this.stepIdx, TOUR_ORDER.length, targetRoom);
+      this.onStepUI(this.stepIdx, TOUR_ORDER.length, targetRoom, this.guide);
     }
 
     if (currentRoomId === targetRoomId) {
       this.startNarration(targetRoomId, currentPos);
+    }
+  }
+
+  setGuide(guideId, currentPos, currentRoomId) {
+    this.guide = guideId === 'minjun' ? 'minjun' : 'seoyeon';
+    if (this.active) {
+      const targetRoomId = TOUR_ORDER[this.stepIdx];
+      const targetRoom = this.roomMap.get(targetRoomId);
+      if (this.onStepUI && targetRoom) {
+        this.onStepUI(this.stepIdx, TOUR_ORDER.length, targetRoom, this.guide);
+      }
+      this.clearTimers();
+      this.stopAudio();
+      this.narrationStarted = false;
+      if (this.arrived || currentRoomId === targetRoomId) {
+        this.startNarration(targetRoomId, currentPos);
+      }
     }
   }
 
@@ -193,9 +226,10 @@ export class SlowTourController {
       return;
     }
 
-    this.audio.src = `./audio/${roomId}.wav`;
+    const primarySrc = this.guide === 'minjun' ? `./audio/yt_${roomId}.mp3` : `./audio/${roomId}.wav`;
+    this.audio.src = primarySrc;
     this.audio.currentTime = 0;
-    this.audio.volume = 0.92;
+    this.audio.volume = 0.94;
     this.audio.onended = () => {
       if (!this.active) return;
       this.scheduleAutoAdvance(currentPos, roomId, 2000);
