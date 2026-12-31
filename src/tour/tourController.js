@@ -232,21 +232,65 @@ export class SlowTourController {
     this.audio.volume = 0.94;
     this.audio.onended = () => {
       if (!this.active) return;
-      this.scheduleAutoAdvance(currentPos, roomId, 2000);
+      this.playTransitionThenNext(roomId, currentPos);
     };
     this.audio.onerror = () => {
       if (!this.active) return;
       if (this.audio.src.endsWith('.wav')) {
         this.audio.src = `./audio/${roomId}.mp3`;
-        this.audio.play().catch(() => this.scheduleAutoAdvance(currentPos, roomId, 7000));
+        this.audio.play().catch(() => this.playTransitionThenNext(roomId, currentPos));
         return;
       }
-      this.scheduleAutoAdvance(currentPos, roomId, 7000);
+      this.playTransitionThenNext(roomId, currentPos);
     };
     this.audio.play().catch(() => {
       if (!this.active) return;
       this.scheduleAutoAdvance(currentPos, roomId, 7000);
     });
+  }
+
+  playTransitionThenNext(roomId, currentPos) {
+    if (!this.active) return;
+    const nextIdx = this.stepIdx + 1;
+    if (nextIdx >= TOUR_ORDER.length) {
+      // Finished final room: smoothly hand over to free exploration
+      this.scheduleAutoAdvance(currentPos, roomId, 2500);
+      return;
+    }
+    if (this.muted) {
+      this.scheduleAutoAdvance(currentPos, roomId, 1600);
+      return;
+    }
+
+    const nextRoom = this.roomMap.get(TOUR_ORDER[nextIdx]);
+    const tourTextEl = document.getElementById('tourText');
+    if (tourTextEl && nextRoom) {
+      tourTextEl.textContent =
+        this.guide === 'minjun'
+          ? `잠시 후 〈${nextRoom.name}〉 방으로 이동합니다! 작품은 눈으로만 보시고 저 따라오세요~`
+          : `잠시 후 〈${nextRoom.name}〉 방으로 이동합니다. 관람 예절을 지키며 천천히 따라와 주세요.`;
+    }
+
+    this.clearTimers();
+    this.autoAdvanceTimer = setTimeout(() => {
+      if (!this.active) return;
+      const transSrc = this.guide === 'minjun' ? `./audio/yt_trans_${roomId}.mp3` : `./audio/trans_${roomId}.mp3`;
+      this.audio.src = transSrc;
+      this.audio.currentTime = 0;
+      this.audio.volume = 0.94;
+      this.audio.onended = () => {
+        if (!this.active) return;
+        this.scheduleAutoAdvance(currentPos, roomId, 450);
+      };
+      this.audio.onerror = () => {
+        if (!this.active) return;
+        this.scheduleAutoAdvance(currentPos, roomId, 600);
+      };
+      this.audio.play().catch(() => {
+        if (!this.active) return;
+        this.scheduleAutoAdvance(currentPos, roomId, 800);
+      });
+    }, 650);
   }
 
   scheduleAutoAdvance(posRef, roomId, delayMs) {
