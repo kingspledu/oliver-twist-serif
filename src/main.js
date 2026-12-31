@@ -402,7 +402,7 @@ async function initApp() {
 
   const mapToggleBtn = document.getElementById('mapToggleBtn');
   const tourCollapseBtn = document.getElementById('tourCollapseBtn');
-  const isMobileViewport = () => window.matchMedia('(max-width: 768px)').matches;
+  const isMobileViewport = () => window.matchMedia('(max-width: 768px), (max-height: 540px)').matches;
 
   function setMapCollapsed(collapsed) {
     mapWrapEl.classList.toggle('collapsed', collapsed);
@@ -950,6 +950,10 @@ async function initApp() {
     camera.aspect = aspect;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
+    if (isMobileViewport()) {
+      setMapCollapsed(true);
+      setTourCollapsed(true);
+    }
   });
 
   animate();
