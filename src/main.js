@@ -8,6 +8,7 @@ import {
 } from './data/exhibitionData.js';
 import { buildExhibition } from './scene/buildExhibition.js';
 import { GallerySoundEngine, textToSequence } from './audio/soundEngine.js';
+import { SlowTourController } from './tour/tourController.js';
 
 const ROMAN_STEPS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 
@@ -426,33 +427,37 @@ async function initApp() {
     bSoundBtn.classList.toggle('active', on);
   });
 
-  // Guided Tour
+  // Guided Tour (Slow Museum Walk + Gemini TTS Storyteller)
+  const tour = new SlowTourController(
+    ROOMS,
+    (stepIdx, total, room) => {
+      document.getElementById('tourStep').textContent = `${ROMAN_STEPS[stepIdx]} / XII`;
+      document.getElementById('tourTitle').textContent = room.name;
+      document.getElementById('tourText').textContent = room.tourText;
+    },
+    () => stopTour()
+  );
+
   function startTour() {
     isTourActive = true;
-    tourIndex = 0;
+    if (isSkyLocked) toggleSkyMode(false);
+    glideActive = false;
+    velocity.set(0, 0, 0);
     bTourBtn.classList.add('active');
     tourbarEl.classList.remove('hidden');
-    goTourStep(0);
-  }
-
-  function goTourStep(idx) {
-    tourIndex = idx % ROOMS.length;
-    const r = ROOMS[tourIndex];
-    document.getElementById('tourStep').textContent = `${ROMAN_STEPS[tourIndex]} / XII`;
-    document.getElementById('tourTitle').textContent = r.name;
-    document.getElementById('tourText').textContent = r.tourText;
-    teleportToRoom(r.id);
+    tour.start(camera.position, currentRoom.id);
   }
 
   function stopTour() {
     isTourActive = false;
+    tour.stop();
     bTourBtn.classList.remove('active');
     tourbarEl.classList.add('hidden');
   }
 
   bTourBtn.addEventListener('click', () => (isTourActive ? stopTour() : startTour()));
   document.getElementById('tourStop').addEventListener('click', stopTour);
-  document.getElementById('tourNext').addEventListener('click', () => goTourStep(tourIndex + 1));
+  document.getElementById('tourNext').addEventListener('click', () => tour.next(camera.position, currentRoom.id));
 
   // Drawer
   const drawerEl = document.getElementById('drawer');
@@ -784,7 +789,14 @@ async function initApp() {
       const maxV = 4.6 * sprint;
       if (velocity.length() > maxV) velocity.setLength(maxV);
 
-      if (glideActive) {
+      if (tour.active) {
+        const look = tour.update(dt, camera.position, yaw, pitch, currentRoom.id);
+        if (look) {
+          yaw = targetYaw = look.yaw;
+          pitch = targetPitch = look.pitch;
+        }
+        targetPos.copy(camera.position);
+      } else if (glideActive) {
         camera.position.lerp(targetPos, 1 - Math.exp(-3.4 * dt));
         if (camera.position.distanceTo(targetPos) < 0.03) glideActive = false;
       } else if (velocity.lengthSq() > 0.0001) {
