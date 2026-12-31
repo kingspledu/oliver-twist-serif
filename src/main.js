@@ -12,6 +12,31 @@ import { SlowTourController, YT_TOUR_SUMMARIES } from './tour/tourController.js'
 
 const ROMAN_STEPS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 
+// Bind guide selection cards immediately (before async font loading) so early clicks are never lost
+let selectedGuide = 'minjun';
+let onGuideChanged = null;
+
+function syncGuideCardsUI() {
+  document.querySelectorAll('.guide-card').forEach((card) => {
+    const active = card.dataset.guide === selectedGuide;
+    card.classList.toggle('active', active);
+    card.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+  const btn = document.getElementById('tourGuideToggle');
+  if (btn) {
+    btn.textContent = selectedGuide === 'minjun' ? '안내자: 민준 (유튜버)' : '안내자: 서연 (스토리텔러)';
+  }
+}
+
+document.querySelectorAll('.guide-card').forEach((card) => {
+  card.addEventListener('click', () => {
+    selectedGuide = card.dataset.guide === 'seoyeon' ? 'seoyeon' : 'minjun';
+    syncGuideCardsUI();
+    if (onGuideChanged) onGuideChanged(selectedGuide);
+  });
+});
+syncGuideCardsUI();
+
 // Wait for Noto Serif KR & Cormorant Garamond before painting 3D wall textures
 async function waitForSerifFonts() {
   if (!document.fonts || !document.fonts.ready) return;
@@ -445,28 +470,8 @@ async function initApp() {
     bSoundBtn.classList.toggle('active', on);
   });
 
-  // Guided Tour (Slow Museum Walk + 2 Selectable Guides: Seoyeon / Minjun)
-  let selectedGuide = 'minjun';
+  // Guided Tour (Slow Museum Walk + 2 Selectable Guides: Minjun / Seoyeon)
   const tourGuideToggleBtn = document.getElementById('tourGuideToggle');
-
-  function syncGuideUI() {
-    document.querySelectorAll('.guide-card').forEach((card) => {
-      const active = card.dataset.guide === selectedGuide;
-      card.classList.toggle('active', active);
-      card.setAttribute('aria-pressed', active ? 'true' : 'false');
-    });
-    if (tourGuideToggleBtn) {
-      tourGuideToggleBtn.textContent = selectedGuide === 'minjun' ? '안내자: 민준 (유튜버)' : '안내자: 서연 (스토리텔러)';
-    }
-  }
-
-  document.querySelectorAll('.guide-card').forEach((card) => {
-    card.addEventListener('click', () => {
-      selectedGuide = card.dataset.guide;
-      syncGuideUI();
-      tour.setGuide(selectedGuide, camera.position, currentRoom.id);
-    });
-  });
 
   const tour = new SlowTourController(
     ROOMS,
@@ -479,21 +484,29 @@ async function initApp() {
     () => stopTour()
   );
 
+  onGuideChanged = (g) => {
+    tour.setGuide(g, camera.position, currentRoom.id);
+  };
+
   if (tourGuideToggleBtn) {
     tourGuideToggleBtn.addEventListener('click', () => {
       selectedGuide = selectedGuide === 'seoyeon' ? 'minjun' : 'seoyeon';
-      syncGuideUI();
+      syncGuideCardsUI();
       tour.setGuide(selectedGuide, camera.position, currentRoom.id);
     });
   }
-  syncGuideUI();
+  syncGuideCardsUI();
 
   function startTour() {
     isTourActive = true;
     if (isSkyLocked) toggleSkyMode(false);
     glideActive = false;
     velocity.set(0, 0, 0);
+    // Double-check against active card in DOM so audio always matches visible selection
+    const activeCard = document.querySelector('.guide-card.active');
+    if (activeCard?.dataset.guide) selectedGuide = activeCard.dataset.guide;
     tour.guide = selectedGuide;
+    syncGuideCardsUI();
     bTourBtn.classList.add('active');
     tourbarEl.classList.remove('hidden');
     tour.start(camera.position, currentRoom.id);
