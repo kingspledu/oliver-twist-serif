@@ -61,7 +61,8 @@ async function initApp() {
   renderer.toneMappingExposure = 1.06;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.1, 150);
+  const initialFov = window.innerWidth / window.innerHeight < 0.78 ? 68 : 56;
+  const camera = new THREE.PerspectiveCamera(initialFov, window.innerWidth / window.innerHeight, 0.1, 150);
   camera.position.set(0, 1.65, 25.8);
 
   const exhibition = buildExhibition(scene, camera);
@@ -420,10 +421,18 @@ async function initApp() {
   }
 
   if (mapToggleBtn) {
-    mapToggleBtn.addEventListener('click', () => setMapCollapsed(!mapWrapEl.classList.contains('collapsed')));
+    mapToggleBtn.addEventListener('click', () => {
+      const nextCollapsed = !mapWrapEl.classList.contains('collapsed');
+      setMapCollapsed(nextCollapsed);
+      if (!nextCollapsed && isMobileViewport()) setTourCollapsed(true);
+    });
   }
   if (tourCollapseBtn) {
-    tourCollapseBtn.addEventListener('click', () => setTourCollapsed(!tourbarEl.classList.contains('collapsed')));
+    tourCollapseBtn.addEventListener('click', () => {
+      const nextCollapsed = !tourbarEl.classList.contains('collapsed');
+      setTourCollapsed(nextCollapsed);
+      if (!nextCollapsed && isMobileViewport()) setMapCollapsed(true);
+    });
   }
 
   function enterExhibition() {
@@ -936,7 +945,9 @@ async function initApp() {
   }
 
   window.addEventListener('resize', () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
+    const aspect = window.innerWidth / window.innerHeight;
+    camera.fov = aspect < 0.78 ? 68 : 56;
+    camera.aspect = aspect;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
   });
