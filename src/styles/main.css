@@ -249,6 +249,36 @@ body {
   text-align: center;
 }
 
+.citation-bar {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(27, 25, 23, 0.12);
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: #6b6358;
+  text-align: center;
+}
+
+.citation-bar a,
+.book-citation a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.citation-bar a:hover,
+.book-citation a:hover {
+  color: #1b1917;
+}
+
+.book-citation {
+  padding: 11px 24px;
+  border-top: 1px solid var(--border);
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  text-align: center;
+}
+
 /* Top HUD */
 #top {
   position: fixed;
