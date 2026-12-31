@@ -1,36 +1,57 @@
 import * as THREE from 'three';
 
+// Obstacle-free viewing spots inside every room (always clear of chairs, pedestals, crates, lamps, rolls)
+const ROOM_SPOTS = {
+  lobby:   { pos: [0, 25.4],     look: [0, 20.0] },
+  hall:    { pos: [0, 15.8],     look: [0, -10.0] },
+  chairs:  { pos: [-6.7, 13.0],  look: [-16.4, 13.0] },   // Clear entrance aisle before row 0 chairs (-8.8)
+  crowd:   { pos: [-6.6, 0.4],   look: [-13.5, 2.2] },    // Clear south-center aisle between z=-1.2 and z=2.0 pedestals
+  works:   { pos: [-19.9, 2.0],  look: [-25.5, 2.0] },    // Clear entrance aisle before first crate column (-21.2)
+  songs:   { pos: [-8.6, -10.0], look: [-15.0, -10.0] },  // Open center floor between north & south screens
+  stacks:  { pos: [7.2, 13.0],   look: [14.0, 13.0] },    // Wide 3.1m clear aisle between z=10.8 & z=15.2 stacks
+  ocean:   { pos: [21.4, 13.0],  look: [28.6, 13.0] },    // Clear viewing floor before reflective river pool
+  tunnel:  { pos: [8.8, 2.0],    look: [18.6, 2.0] },     // Clear center corridor of stone alley
+  lamps:   { pos: [7.2, -10.0],  look: [14.5, -10.0] },   // Wide 4.8m clear aisle between z=-12.4 & z=-7.6 lamps
+  journal: { pos: [22.0, -10.0], look: [28.6, -10.0] },   // Clear viewing floor in front of floor essay rolls
+  next:    { pos: [0, -21.8],    look: [0, -27.6] },      // Clear space 2.4m before center pedestal (-24.2)
+};
+
+// Directed obstacle-free doorway paths between adjacent rooms
+// Every waypoint stays strictly in clear aisles (never cuts through pedestals, chairs, crates, or doorway jambs)
 const ROOM_GRAPH = {
-  lobby: [{ to: 'hall', door: [0, 20] }],
+  lobby: [{ to: 'hall', pts: [[0, 20.0], [0, 16.5]] }],
   hall: [
-    { to: 'lobby', door: [0, 20] },
-    { to: 'chairs', door: [-5, 13] },
-    { to: 'stacks', door: [5, 13] },
-    { to: 'crowd', door: [-5, 2] },
-    { to: 'tunnel', door: [5, 2] },
-    { to: 'songs', door: [-5, -10] },
-    { to: 'lamps', door: [5, -10] },
-    { to: 'next', door: [0, -20] },
+    { to: 'lobby',  pts: [[0, 18.0], [0, 20.0], [0, 23.0]] },
+    { to: 'chairs', pts: [[0, 13.0], [-5.0, 13.0]] },
+    { to: 'stacks', pts: [[0, 13.0], [5.0, 13.0]] },
+    { to: 'crowd',  pts: [[0, 2.0], [-5.0, 2.0], [-6.6, 0.4]] },
+    { to: 'tunnel', pts: [[0, 2.0], [5.0, 2.0]] },
+    { to: 'songs',  pts: [[0, -10.0], [-5.0, -10.0]] },
+    { to: 'lamps',  pts: [[0, -10.0], [5.0, -10.0]] },
+    { to: 'next',   pts: [[0, -18.0], [0, -20.0]] },
   ],
-  chairs: [{ to: 'hall', door: [-5, 13] }],
+  chairs: [{ to: 'hall', pts: [[-5.0, 13.0], [0, 13.0]] }],
   stacks: [
-    { to: 'hall', door: [5, 13] },
-    { to: 'ocean', door: [19, 13] },
+    { to: 'hall',  pts: [[5.0, 13.0], [0, 13.0]] },
+    { to: 'ocean', pts: [[13.0, 13.0], [19.0, 13.0]] },
   ],
-  ocean: [{ to: 'stacks', door: [19, 13] }],
+  ocean: [{ to: 'stacks', pts: [[19.0, 13.0], [13.0, 13.0]] }],
   crowd: [
-    { to: 'hall', door: [-5, 2] },
-    { to: 'works', door: [-19, 2] },
+    { to: 'hall',  pts: [[-6.6, 0.4], [-5.0, 2.0], [0, 2.0]] },
+    // Walk cleanly along z=0.4 aisle (between z=-1.2 and z=2.0 pedestals) to West doorway (-19, 2)
+    { to: 'works', pts: [[-6.6, 0.4], [-17.8, 0.4], [-19.0, 2.0]] },
   ],
-  works: [{ to: 'crowd', door: [-19, 2] }],
-  tunnel: [{ to: 'hall', door: [5, 2] }],
-  songs: [{ to: 'hall', door: [-5, -10] }],
+  works: [
+    { to: 'crowd', pts: [[-19.0, 2.0], [-17.8, 0.4], [-6.6, 0.4]] },
+  ],
+  tunnel: [{ to: 'hall', pts: [[5.0, 2.0], [0, 2.0]] }],
+  songs:  [{ to: 'hall', pts: [[-5.0, -10.0], [0, -10.0]] }],
   lamps: [
-    { to: 'hall', door: [5, -10] },
-    { to: 'journal', door: [19, -10] },
+    { to: 'hall',    pts: [[5.0, -10.0], [0, -10.0]] },
+    { to: 'journal', pts: [[13.0, -10.0], [19.0, -10.0]] },
   ],
-  journal: [{ to: 'lamps', door: [19, -10] }],
-  next: [{ to: 'hall', door: [0, -20] }],
+  journal: [{ to: 'lamps', pts: [[19.0, -10.0], [13.0, -10.0]] }],
+  next:    [{ to: 'hall',  pts: [[0, -20.0], [0, -16.0]] }],
 };
 
 export const TOUR_ORDER = [
@@ -121,32 +142,29 @@ export class SlowTourController {
     this.stepIdx = idx % TOUR_ORDER.length;
     const targetRoomId = TOUR_ORDER[this.stepIdx];
     const targetRoom = this.roomMap.get(targetRoomId);
-    if (!targetRoom) return;
+    const spot = ROOM_SPOTS[targetRoomId];
+    if (!targetRoom || !spot) return;
 
     const edges = findRoomPath(currentRoomId || 'lobby', targetRoomId);
     const pts = [];
     for (const e of edges) {
-      if (e.to === 'hall' || currentRoomId === 'hall') {
-        pts.push(new THREE.Vector3(e.door[0], 1.65, e.door[1]));
-        if (e.to === 'hall') {
-          pts.push(new THREE.Vector3(0, 1.65, e.door[1]));
-        }
-      } else {
-        pts.push(new THREE.Vector3(e.door[0], 1.65, e.door[1]));
+      for (const [wx, wz] of e.pts) {
+        pts.push(new THREE.Vector3(wx, 1.65, wz));
       }
     }
-    pts.push(new THREE.Vector3(targetRoom.spawn[0], 1.65, targetRoom.spawn[2]));
+    pts.push(new THREE.Vector3(spot.pos[0], 1.65, spot.pos[1]));
 
+    // Deduplicate nearby consecutive waypoints
     this.waypoints = [];
     let prev = currentPos.clone();
     for (const p of pts) {
-      if (prev.distanceTo(p) > 0.65) {
+      if (prev.distanceTo(p) > 0.55) {
         this.waypoints.push(p);
         prev = p;
       }
     }
     if (this.waypoints.length === 0) {
-      this.waypoints.push(new THREE.Vector3(targetRoom.spawn[0], 1.65, targetRoom.spawn[2]));
+      this.waypoints.push(new THREE.Vector3(spot.pos[0], 1.65, spot.pos[1]));
     }
 
     this.currentWpIdx = 0;
@@ -154,8 +172,8 @@ export class SlowTourController {
     this.narrationStarted = false;
     this.dwellTime = 0;
 
-    const dx = targetRoom.lookAt[0] - targetRoom.spawn[0];
-    const dz = targetRoom.lookAt[2] - targetRoom.spawn[2];
+    const dx = spot.look[0] - spot.pos[0];
+    const dz = spot.look[1] - spot.pos[1];
     this.targetLookYaw = Math.atan2(-dx, -dz);
 
     if (this.onStepUI) {
@@ -249,7 +267,7 @@ export class SlowTourController {
       const dist = Math.hypot(dx, dz);
 
       const isFinalWp = this.currentWpIdx === this.waypoints.length - 1;
-      const stopRadius = isFinalWp ? 0.25 : 0.65;
+      const stopRadius = isFinalWp ? 0.22 : 0.48;
 
       if (dist <= stopRadius) {
         this.currentWpIdx++;
@@ -260,7 +278,7 @@ export class SlowTourController {
       } else {
         const desiredSpeed = isFinalWp
           ? THREE.MathUtils.clamp(dist * 0.85, 0.38, 1.85)
-          : 1.95;
+          : 1.9;
         this.currentSpeed += (desiredSpeed - this.currentSpeed) * Math.min(1, dt * 2.4);
 
         const step = Math.min(dist, this.currentSpeed * dt);
@@ -272,7 +290,7 @@ export class SlowTourController {
 
         const moveYaw = Math.atan2(-dx, -dz);
         const dyaw = shortestAngleDelta(currentYaw, moveYaw);
-        const nextYaw = currentYaw + dyaw * (1 - Math.exp(-2.1 * dt));
+        const nextYaw = currentYaw + dyaw * (1 - Math.exp(-2.2 * dt));
         const nextPitch = currentPitch + (0.02 - currentPitch) * (1 - Math.exp(-2.0 * dt));
         return { yaw: nextYaw, pitch: nextPitch };
       }
