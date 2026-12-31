@@ -446,7 +446,7 @@ async function initApp() {
   });
 
   // Guided Tour (Slow Museum Walk + 2 Selectable Guides: Seoyeon / Minjun)
-  let selectedGuide = 'seoyeon';
+  let selectedGuide = 'minjun';
   const tourGuideToggleBtn = document.getElementById('tourGuideToggle');
 
   function syncGuideUI() {

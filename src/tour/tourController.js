@@ -116,7 +116,7 @@ export class SlowTourController {
     this.onFinishAll = onFinishAll;
 
     this.active = false;
-    this.guide = 'seoyeon'; // 'seoyeon' | 'minjun'
+    this.guide = 'minjun'; // 'seoyeon' | 'minjun'
     this.stepIdx = 0;
     this.waypoints = [];
     this.currentWpIdx = 0;
