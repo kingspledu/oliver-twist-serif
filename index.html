@@ -91,24 +91,32 @@
 
   <!-- Guided Tour Bar -->
   <div id="tourbar" class="hidden" role="region" aria-label="동행 안내">
-    <div class="tour-meta">
-      <span id="tourStep" class="num-serif">I / XII</span>
-      <strong id="tourTitle">로비</strong>
+    <div class="tour-head">
+      <div class="tour-meta">
+        <span id="tourStep" class="num-serif">I / XII</span>
+        <strong id="tourTitle">로비</strong>
+      </div>
+      <button id="tourCollapseBtn" class="mobile-toggle-btn" type="button" aria-expanded="true">접기</button>
     </div>
-    <p id="tourText"></p>
-    <div class="tour-controls">
-      <button id="tourGuideToggle" class="hud-btn">안내자: 민준 (유튜버)</button>
-      <button id="tourStop" class="hud-btn">걸음 멈추기</button>
-      <button id="tourNext" class="hud-btn accent">다음 방으로</button>
+    <div class="tour-body">
+      <p id="tourText"></p>
+      <div class="tour-controls">
+        <button id="tourGuideToggle" class="hud-btn">안내자: 민준 (유튜버)</button>
+        <button id="tourStop" class="hud-btn">걸음 멈추기</button>
+        <button id="tourNext" class="hud-btn accent">다음 방으로</button>
+      </div>
     </div>
   </div>
 
   <!-- Bottom-left Interactive SVG Minimap & Room Docent Button -->
   <aside id="mapWrap" class="hidden" aria-label="전시장 평면도">
-    <div id="mapBox">
-      <svg id="minimap" viewBox="0 0 220 220" role="img" aria-label="전시장 평면도"></svg>
+    <button id="mapToggleBtn" class="mobile-map-toggle" type="button" aria-expanded="true">지도 접기</button>
+    <div id="mapContent">
+      <div id="mapBox">
+        <svg id="minimap" viewBox="0 0 220 220" role="img" aria-label="전시장 평면도"></svg>
+      </div>
+      <button id="about" class="about-btn">로비 기록 읽기</button>
     </div>
-    <button id="about" class="about-btn">로비 기록 읽기</button>
   </aside>
 
   <!-- Bottom-right Night / Flashlight Toggle -->
