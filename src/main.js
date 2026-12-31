@@ -364,6 +364,16 @@ async function initApp() {
   const bSoundBtn = document.getElementById('bSound');
   const homeBtn = document.getElementById('home');
 
+  function setNightState(night) {
+    isNightMode = night;
+    document.body.classList.toggle('night', isNightMode);
+    bNightBtn.textContent = isNightMode ? '등불 켜기' : '등불 끄기';
+    exhibition.setNightMode(isNightMode);
+  }
+
+  // Default: atmospheric night/flashlight mode ON
+  setNightState(true);
+
   function enterExhibition() {
     inExhibition = true;
     introEl.classList.add('hidden');
@@ -371,6 +381,17 @@ async function initApp() {
     mapWrapEl.classList.remove('hidden');
     bNightBtn.classList.remove('hidden');
     updateRoomUI(currentRoom);
+
+    // Default ON: ambient melody + slow guided walking tour with Gemini TTS narration
+    if (!sound.enabled) {
+      const on = sound.toggle();
+      if (sound.master) sound.master.gain.value = 0.085;
+      bSoundBtn.textContent = on ? '선율 켜짐' : '선율 꺼짐';
+      bSoundBtn.classList.toggle('active', on);
+    }
+    if (!isTourActive) {
+      startTour();
+    }
   }
 
   enter3dBtn.disabled = false;
@@ -400,10 +421,7 @@ async function initApp() {
   }
 
   bNightBtn.addEventListener('click', () => {
-    isNightMode = !isNightMode;
-    document.body.classList.toggle('night', isNightMode);
-    bNightBtn.textContent = isNightMode ? '등불 켜기' : '등불 끄기';
-    exhibition.setNightMode(isNightMode);
+    setNightState(!isNightMode);
     sound.playClick();
   });
 
